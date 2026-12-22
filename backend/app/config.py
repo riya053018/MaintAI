@@ -23,6 +23,10 @@ class Settings(BaseSettings):
 
     FRONTEND_URL: str = "http://localhost:5173"
 
+    JWT_SECRET_KEY: Optional[str] = None
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+
     model_config = SettingsConfigDict(
         env_file=str(ENV_FILE) if ENV_FILE.exists() else None,
         env_file_encoding="utf-8",
@@ -38,6 +42,15 @@ class Settings(BaseSettings):
         if self.DB_PASSWORD == "your_mysql_password":
             return False
         return True
+
+    @property
+    def is_jwt_configured(self) -> bool:
+        """Return True when a non-placeholder JWT secret key is configured."""
+        return bool(
+            self.JWT_SECRET_KEY
+            and self.JWT_SECRET_KEY.strip()
+            and self.JWT_SECRET_KEY != "replace_with_a_long_random_secret"
+        )
 
 
 @lru_cache

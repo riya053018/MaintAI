@@ -13,10 +13,12 @@ import {
   ServerCog,
   Settings,
   ShieldAlert,
+  Users,
   Wrench,
   X,
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext'
 
 export const SIDEBAR_NAV_ITEMS = [
   { label: 'Overview', path: '/dashboard', icon: LayoutDashboard },
@@ -39,6 +41,15 @@ export default function Sidebar({
   collapsed,
   onToggleCollapse,
 }) {
+  const { isAdmin } = useAuth()
+  const navItems = isAdmin
+    ? [
+        ...SIDEBAR_NAV_ITEMS.slice(0, 11),
+        { label: 'User Management', path: '/users', icon: Users },
+        SIDEBAR_NAV_ITEMS[11],
+      ]
+    : SIDEBAR_NAV_ITEMS
+
   return (
     <>
       {isOpen && (
@@ -103,7 +114,7 @@ export default function Sidebar({
           className="flex-1 space-y-1 overflow-y-auto px-3 py-4"
           aria-label="Main Navigation"
         >
-          {SIDEBAR_NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon
             return (
               <NavLink

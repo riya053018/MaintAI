@@ -1,6 +1,7 @@
 import {
   Bell,
   ChevronRight,
+  LogOut,
   Menu,
   Search,
   Settings,
@@ -9,6 +10,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAppState } from '../../context/AppStateContext'
+import { useAuth } from '../../context/AuthContext'
 import NotificationPanel from './NotificationPanel'
 
 const ROUTE_META = {
@@ -23,13 +25,15 @@ const ROUTE_META = {
   '/history': { title: 'Prediction History', section: 'Records' },
   '/reports': { title: 'Reports & Export', section: 'Analytics' },
   '/model-performance': { title: 'Model Performance', section: 'Evaluation' },
+  '/users': { title: 'User Management', section: 'Administration' },
   '/settings': { title: 'Settings', section: 'Workspace' },
 }
 
 export default function Topbar({ onOpenSidebar }) {
   const location = useLocation()
   const navigate = useNavigate()
-  const { alerts, markAlertRead, markAllAlertsRead, preferences } = useAppState()
+  const { alerts, markAlertRead, markAllAlertsRead } = useAppState()
+  const { user, logout } = useAuth()
 
   const [searchQuery, setSearchQuery] = useState('')
   const [notifOpen, setNotifOpen] = useState(false)
@@ -153,23 +157,23 @@ export default function Topbar({ onOpenSidebar }) {
             </div>
             <div className="hidden sm:block">
               <p className="text-xs font-semibold text-slate-900 leading-none">
-                {preferences.displayName}
+                {user?.full_name || 'Authenticated User'}
               </p>
               <p className="mt-0.5 text-[10px] text-slate-500 leading-none">
-                Demo Profile
+                {user?.role || 'Operator'}
               </p>
             </div>
           </button>
 
           {profileOpen && (
-            <div className="absolute right-0 top-12 z-50 w-60 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
+            <div className="absolute right-0 top-12 z-50 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
               <div className="border-b border-slate-100 pb-2.5">
                 <p className="text-xs font-semibold text-slate-900">
-                  {preferences.displayName}
+                  {user?.full_name}
                 </p>
-                <p className="text-[11px] text-slate-500">{preferences.roleLabel}</p>
-                <span className="mt-1.5 inline-block rounded bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700">
-                  Demo Profile (No Auth Implemented)
+                <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>
+                <span className="mt-1.5 inline-block rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                  Role: {user?.role}
                 </span>
               </div>
               <div className="pt-2 space-y-1">
@@ -187,6 +191,18 @@ export default function Topbar({ onOpenSidebar }) {
                 >
                   Export Reports
                 </Link>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setProfileOpen(false)
+                    await logout()
+                    navigate('/login', { replace: true })
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign Out
+                </button>
               </div>
             </div>
           )}
