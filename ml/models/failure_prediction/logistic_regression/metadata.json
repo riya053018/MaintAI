@@ -1,0 +1,44 @@
+{
+  "model_name": "Logistic Regression",
+  "dataset": "UCI AI4I 2020 Predictive Maintenance Dataset",
+  "train_rows": 8000,
+  "test_rows": 2000,
+  "feature_columns": [
+    "Type",
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]"
+  ],
+  "categorical_features": [
+    "Type"
+  ],
+  "numeric_features": [
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]"
+  ],
+  "excluded_columns": [
+    "UDI",
+    "Product ID",
+    "TWF",
+    "HDF",
+    "PWF",
+    "OSF",
+    "RNF"
+  ],
+  "target_column": "Machine failure",
+  "threshold": 0.8,
+  "random_state": 42,
+  "metrics": {
+    "accuracy": 0.947,
+    "precision": 0.3389830508474576,
+    "recall": 0.5882352941176471,
+    "f1_score": 0.43010752688172044,
+    "roc_auc": 0.9069540859822189,
+    "pr_auc": 0.38176196610560775
+  }
+}

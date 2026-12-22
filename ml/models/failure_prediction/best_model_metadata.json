@@ -1,0 +1,36 @@
+{
+  "best_model_name": "XGBoost",
+  "selection_reason": "XGBoost achieved the highest PR-AUC (0.8140) and F1-score (0.7376) with Recall=0.7647 and Precision=0.7123 at validation-tuned threshold 0.75, providing the strongest balance between detecting rare failures and limiting false alarms.",
+  "threshold": 0.75,
+  "feature_columns": [
+    "Type",
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]"
+  ],
+  "categorical_features": [
+    "Type"
+  ],
+  "numeric_features": [
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]"
+  ],
+  "target_column": "Machine failure",
+  "dataset": "UCI AI4I 2020 Predictive Maintenance Dataset (Synthetic)",
+  "train_rows": 8000,
+  "test_rows": 2000,
+  "random_state": 42,
+  "metrics": {
+    "accuracy": 0.9815,
+    "precision": 0.7123287671232876,
+    "recall": 0.7647058823529411,
+    "f1_score": 0.7375886524822695,
+    "roc_auc": 0.9657700036536354,
+    "pr_auc": 0.8140189523507562
+  }
+}

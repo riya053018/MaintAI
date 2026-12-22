@@ -1,0 +1,44 @@
+{
+  "model_name": "XGBoost",
+  "dataset": "UCI AI4I 2020 Predictive Maintenance Dataset",
+  "train_rows": 8000,
+  "test_rows": 2000,
+  "feature_columns": [
+    "Type",
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]"
+  ],
+  "categorical_features": [
+    "Type"
+  ],
+  "numeric_features": [
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]"
+  ],
+  "excluded_columns": [
+    "UDI",
+    "Product ID",
+    "TWF",
+    "HDF",
+    "PWF",
+    "OSF",
+    "RNF"
+  ],
+  "target_column": "Machine failure",
+  "threshold": 0.75,
+  "random_state": 42,
+  "metrics": {
+    "accuracy": 0.9815,
+    "precision": 0.7123287671232876,
+    "recall": 0.7647058823529411,
+    "f1_score": 0.7375886524822695,
+    "roc_auc": 0.9657700036536354,
+    "pr_auc": 0.8140189523507562
+  }
+}

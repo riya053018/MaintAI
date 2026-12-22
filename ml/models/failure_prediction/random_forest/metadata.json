@@ -1,0 +1,44 @@
+{
+  "model_name": "Random Forest",
+  "dataset": "UCI AI4I 2020 Predictive Maintenance Dataset",
+  "train_rows": 8000,
+  "test_rows": 2000,
+  "feature_columns": [
+    "Type",
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]"
+  ],
+  "categorical_features": [
+    "Type"
+  ],
+  "numeric_features": [
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]"
+  ],
+  "excluded_columns": [
+    "UDI",
+    "Product ID",
+    "TWF",
+    "HDF",
+    "PWF",
+    "OSF",
+    "RNF"
+  ],
+  "target_column": "Machine failure",
+  "threshold": 0.55,
+  "random_state": 42,
+  "metrics": {
+    "accuracy": 0.979,
+    "precision": 0.7407407407407407,
+    "recall": 0.5882352941176471,
+    "f1_score": 0.6557377049180327,
+    "roc_auc": 0.969941237364511,
+    "pr_auc": 0.7574527844184571
+  }
+}

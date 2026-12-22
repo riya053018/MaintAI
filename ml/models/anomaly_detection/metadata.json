@@ -1,0 +1,68 @@
+{
+  "model_name": "Isolation Forest",
+  "feature_columns": [
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]"
+  ],
+  "contamination": 0.05,
+  "n_estimators": 200,
+  "random_state": 42,
+  "score_convention": "decision_function: < 0 indicates Anomalous (1), >= 0 indicates Normal (0)",
+  "train_rows": 8000,
+  "test_rows": 2000,
+  "metrics": {
+    "train_rows": 8000,
+    "test_rows": 2000,
+    "selected_contamination": 0.05,
+    "contamination_comparison": [
+      {
+        "contamination": 0.02,
+        "val_anomaly_rate": 0.0275,
+        "posthoc_f1": 0.16326530612244897,
+        "posthoc_recall": 0.14814814814814814,
+        "posthoc_precision": 0.18181818181818182,
+        "posthoc_pr_auc": 0.15546037590093742
+      },
+      {
+        "contamination": 0.035,
+        "val_anomaly_rate": 0.040625,
+        "posthoc_f1": 0.20168067226890757,
+        "posthoc_recall": 0.2222222222222222,
+        "posthoc_precision": 0.18461538461538463,
+        "posthoc_pr_auc": 0.15546037590093742
+      },
+      {
+        "contamination": 0.05,
+        "val_anomaly_rate": 0.05125,
+        "posthoc_f1": 0.22058823529411764,
+        "posthoc_recall": 0.2777777777777778,
+        "posthoc_precision": 0.18292682926829268,
+        "posthoc_pr_auc": 0.15546037590093742
+      }
+    ],
+    "normal_count": 1899,
+    "anomalous_count": 101,
+    "anomaly_percentage": 5.05,
+    "posthoc_comparison_against_machine_failure": {
+      "note": "Post-hoc analysis only: Isolation Forest was trained without labels. Machine failure is an imperfect proxy for abnormal sensor behavior.",
+      "confusion_matrix": [
+        [
+          1840,
+          92
+        ],
+        [
+          59,
+          9
+        ]
+      ],
+      "precision": 0.0891089108910891,
+      "recall": 0.1323529411764706,
+      "f1_score": 0.10650887573964497,
+      "roc_auc": 0.816168858847887,
+      "pr_auc": 0.12438824800383193
+    }
+  }
+}
