@@ -44,21 +44,7 @@
 
 ---
 
-## 4. Required Datasets & Artifacts
-
-1. **UCI AI4I 2020 Dataset (Included):** `ml/datasets/raw/ai4i_2020/ai4i2020.csv` (10,000 rows × 14 columns; synthetic benchmark).
-2. **NASA C-MAPSS Dataset (Manual Download Required for Phase 8/9):**
-   - Download `CMAPSSData.zip` from https://data.nasa.gov/dataset/cmapss-jet-engine-simulated-data
-   - Extract `train_FD001.txt`, `test_FD001.txt`, `RUL_FD001.txt` (and optionally `FD002`–`FD004`) into `ml/datasets/raw/nasa_cmapss/`.
-3. **Saved Model Artifacts (Ignored in Git via `*.joblib` / `*.keras`):**
-   - Reproduce Phase 6: `python -m ml.src.train_failure_models`
-   - Reproduce Phase 7: `python -m ml.src.train_anomaly_model`
-   - Reproduce Phase 8: `python -m ml.src.train_rul_models`
-   - Reproduce Phase 10: `python -m ml.src.explain_failure`
-
----
-
-## 5. Setup & Startup Instructions (Windows PowerShell)
+## 4. Setup & Startup Instructions (Windows PowerShell)
 
 ### MySQL & Environment
 ```sql
@@ -88,7 +74,7 @@ npm run dev
 
 ---
 
-## 6. Testing Instructions
+## 5. Testing Instructions
 
 ```powershell
 # Backend tests (from D:\projects\p2\backend)
@@ -103,7 +89,7 @@ npm run build
 
 ---
 
-## 7. Limitations & Future Scope
+## 6. Limitations & Future Scope
 
 - **Synthetic Datasets:** AI4I 2020 and NASA C-MAPSS are synthetic/simulated benchmarks; results do not guarantee real-world factory performance without live plant telemetry validation.
 - **Pending Integration:** Connecting Phase 6/7/9/10 ML modules to FastAPI endpoints and wiring all Phase 2 dashboard pages from session demo data to live MySQL + ML APIs are reserved for upcoming integration phases.
