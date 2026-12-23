@@ -1,184 +1,109 @@
 # MaintAI — Intelligent Industrial Predictive Maintenance Platform
 
-**MaintAI** (Intelligent Industrial Predictive Maintenance and Equipment Health Monitoring Platform) is an end-to-end industrial monitoring and predictive analytics platform.
-
-> **Current Status — Phase 1 (Project Initialization & Environment Setup):**  
-> This repository currently contains the foundational project structure, FastAPI backend skeleton with MySQL health-check integration, and the React + Vite + Tailwind CSS frontend shell. **Machine learning models, authentication, real-time sensor ingestion, and analytics dashboards are planned for future phases and are not yet implemented.**
+**MaintAI** (Intelligent Industrial Predictive Maintenance and Equipment Health Monitoring Platform) is a full-stack industrial monitoring, authentication, and predictive maintenance platform built with **React**, **FastAPI**, **MySQL**, **Scikit-learn**, **XGBoost**, **TensorFlow/Keras**, and **SHAP**.
 
 ---
 
-## 1. Project Objective
+## 1. Project Overview & Objectives
 
-MaintAI is designed to monitor industrial machines, analyze sensor readings, predict potential machine failures, detect abnormal machine behavior, and estimate Remaining Useful Life (RUL). By combining structured telemetry storage, traditional machine learning, deep learning, explainable AI, and an interactive web dashboard, MaintAI aims to help engineering teams reduce unplanned downtime and optimize maintenance schedules.
-
----
-
-## 2. Key Planned Features
-
-- **Equipment Fleet & Sensor Telemetry:** Centralized asset registry and structured ingestion of industrial sensor readings.
-- **Failure Prediction:** Classification models to predict imminent equipment failures.
-- **Anomaly Detection:** Identification of abnormal machine operating patterns before faults escalate.
-- **Remaining Useful Life (RUL) Estimation:** Regression and sequence models to estimate remaining operational hours/cycles.
-- **Explainable AI (XAI):** SHAP-based feature attribution explaining why a model flagged an asset or predicted a failure.
-- **Interactive SaaS Dashboard:** Real-time equipment health visualization, alerts, and trend charts.
+- **Problem Statement:** Unplanned industrial equipment failures cause costly downtime, safety risks, and reactive maintenance expenses.
+- **Objectives:**
+  - Monitor industrial machines and sensor readings via a responsive SaaS web interface.
+  - Persist equipment, telemetry, predictions, anomalies, maintenance records, alerts, and user accounts in **MySQL**.
+  - Secure all operational APIs with **JWT authentication** and **Admin/Operator RBAC**.
+  - Train and evaluate ML/DL models for **Failure Prediction**, **Anomaly Detection**, **Remaining Useful Life (RUL)**, and **Explainable AI (SHAP)**.
 
 ---
 
-## 3. Technology Stack
+## 2. Technology Stack
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | React.js, Vite, JavaScript, Tailwind CSS, React Router DOM, Axios, Recharts, Lucide React |
-| **Backend** | Python, FastAPI, Uvicorn, SQLAlchemy, Pydantic, PyMySQL, python-dotenv |
-| **Database** | MySQL |
-| **Machine Learning (Planned)** | Pandas, NumPy, Scikit-learn, XGBoost, TensorFlow/Keras, SHAP, Matplotlib, Seaborn, Joblib |
-| **Tooling** | Git, GitHub, Python Virtual Environment (`venv`), Pytest |
+| **Frontend** | React 18, Vite 6, JavaScript, Tailwind CSS v4, React Router DOM v7, Axios, Recharts, Lucide React |
+| **Backend** | Python 3.13, FastAPI, Uvicorn, SQLAlchemy 2, PyMySQL, Alembic, Pydantic Settings, Argon2 (`argon2-cffi`), PyJWT |
+| **Database** | MySQL 8 (`maintai_db`) |
+| **Machine Learning** | Pandas, NumPy, Scikit-learn, XGBoost, TensorFlow/Keras, SHAP, Matplotlib, Seaborn, Joblib |
+| **Testing** | Pytest, HTTPX |
 
 ---
 
-## 4. Project Folder Structure
+## 3. Phase-Wise Implementation Status
 
-```text
-MaintAI/
-├── frontend/                  # React + Vite + Tailwind CSS web application
-│   ├── src/
-│   │   ├── assets/            # Static assets
-│   │   ├── components/        # Reusable UI components
-│   │   ├── layouts/           # Page layout shells
-│   │   ├── pages/             # Route-level pages
-│   │   ├── services/          # Axios API clients
-│   │   ├── hooks/             # Custom React hooks
-│   │   ├── utils/             # Constants and helper utilities
-│   │   ├── App.jsx            # Root router component
-│   │   ├── main.jsx           # Application entry point
-│   │   └── index.css          # Tailwind CSS entry
-│   ├── index.html
-│   ├── package.json
-│   └── vite.config.js
-│
-├── backend/                   # FastAPI application & database configuration
-│   ├── app/
-│   │   ├── routes/            # API route handlers
-│   │   ├── models/            # SQLAlchemy ORM models (Phase 2+)
-│   │   ├── schemas/           # Pydantic schemas (Phase 2+)
-│   │   ├── services/          # Business logic services (Phase 2+)
-│   │   ├── database/          # SQLAlchemy engine & connection test
-│   │   ├── utils/             # Utility helpers
-│   │   └── config.py          # Environment & settings loader
-│   ├── tests/                 # Pytest test suite
-│   ├── main.py                # FastAPI entrypoint & CORS setup
-│   ├── requirements.txt       # Phase 1 Python dependencies
-│   ├── .env.example           # Environment variable template
-│   └── .gitignore
-│
-├── ml/                        # Machine learning workspace (Planned for Phase 3+)
-│   ├── datasets/
-│   ├── notebooks/
-│   ├── preprocessing/
-│   ├── training/
-│   ├── evaluation/
-│   └── saved_models/
-│
-├── docs/                      # Architecture and technical documentation
-├── .gitignore
-└── README.md
+| Phase | Scope | Current Status |
+| :--- | :--- | :--- |
+| **Phase 1** | Project initialization, FastAPI `/api/health`, React/Vite shell | Complete |
+| **Phase 2** | 13-page industrial SaaS UI/UX & reusable components | Complete (UI uses session demo data for domain pages until Phase 12 wiring) |
+| **Phase 3** | MySQL schema (6 domain tables), Alembic migrations, REST APIs | Complete |
+| **Phase 4** | Argon2 + JWT authentication, RBAC (`Admin`/`Operator`), User Management | Complete |
+| **Phase 5** | UCI AI4I 2020 dataset validation, cleaning, and EDA notebook | Complete |
+| **Phase 6** | Failure prediction (Logistic Regression, Random Forest, **XGBoost** best) | Complete |
+| **Phase 7** | Unsupervised anomaly detection (**Isolation Forest**) | Complete |
+| **Phase 8** | NASA C-MAPSS RUL prediction (Random Forest Regressor & LSTM) | Code ready; **blocked** awaiting official NASA `.txt` files |
+| **Phase 9** | Production LSTM RUL inference pipeline (`ml/inference/`) | Code & unit tests complete; live NASA inference awaiting Phase 8 training |
+| **Phase 10** | Explainable AI (**SHAP TreeExplainer** on Phase 6 XGBoost model) | Complete (offline ML module; FastAPI/UI wiring pending) |
+
+---
+
+## 4. Required Datasets & Artifacts
+
+1. **UCI AI4I 2020 Dataset (Included):** `ml/datasets/raw/ai4i_2020/ai4i2020.csv` (10,000 rows × 14 columns; synthetic benchmark).
+2. **NASA C-MAPSS Dataset (Manual Download Required for Phase 8/9):**
+   - Download `CMAPSSData.zip` from https://data.nasa.gov/dataset/cmapss-jet-engine-simulated-data
+   - Extract `train_FD001.txt`, `test_FD001.txt`, `RUL_FD001.txt` (and optionally `FD002`–`FD004`) into `ml/datasets/raw/nasa_cmapss/`.
+3. **Saved Model Artifacts (Ignored in Git via `*.joblib` / `*.keras`):**
+   - Reproduce Phase 6: `python -m ml.src.train_failure_models`
+   - Reproduce Phase 7: `python -m ml.src.train_anomaly_model`
+   - Reproduce Phase 8: `python -m ml.src.train_rul_models`
+   - Reproduce Phase 10: `python -m ml.src.explain_failure`
+
+---
+
+## 5. Setup & Startup Instructions (Windows PowerShell)
+
+### MySQL & Environment
+```sql
+CREATE DATABASE IF NOT EXISTS maintai_db;
 ```
+Copy `backend/.env.example` to `backend/.env` and set `DB_PASSWORD` and `JWT_SECRET_KEY`.
 
----
-
-## 5. Prerequisites
-
-- **Node.js** (v18+ recommended) and **npm**
-- **Python** (3.10+ recommended)
-- **MySQL Server** (8.0+ recommended, optional for initial Phase 1 API startup, required for `connected` database status)
-- **Git**
-
----
-
-## 6. Frontend Setup Instructions
-
+### Terminal 1 — Backend (`D:\projects\p2\backend`)
 ```powershell
-cd frontend
-npm install
-```
-
----
-
-## 7. Backend Setup Instructions
-
-```powershell
-cd backend
-python -m venv venv
+cd D:\projects\p2\backend
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+alembic upgrade head
+.\venv\Scripts\python.exe -m app.utils.create_admin   # Optional: bootstrap first Admin
+uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
+- Swagger Docs: `http://127.0.0.1:8000/docs`
+- ReDoc: `http://127.0.0.1:8000/redoc`
 
-*(On macOS/Linux, activate with `source venv/bin/activate`.)*
-
----
-
-## 8. MySQL Configuration Instructions
-
-1. Ensure MySQL Server is running locally.
-2. Create the target database in MySQL:
-   ```sql
-   CREATE DATABASE IF NOT EXISTS maintai_db;
-   ```
-3. Copy `backend/.env.example` to `backend/.env`:
-   ```powershell
-   cd backend
-   Copy-Item .env.example .env
-   ```
-4. Edit `backend/.env` and replace `your_mysql_password` (and any other values) with your actual local MySQL credentials:
-   ```env
-   DB_HOST=localhost
-   DB_PORT=3306
-   DB_USER=root
-   DB_PASSWORD=your_actual_password
-   DB_NAME=maintai_db
-   ```
-
-> **Note:** Never commit `backend/.env` to version control. If `.env` is not created or still uses the placeholder password, `GET /api/health` will accurately report `"database": "not_configured"`.
-
----
-
-## 9. How to Run the Project Locally
-
-Open two terminal windows from the project root:
-
-**Terminal 1 — Backend (FastAPI):**
+### Terminal 2 — Frontend (`D:\projects\p2\frontend`)
 ```powershell
-cd backend
-.\venv\Scripts\Activate.ps1
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
-```
-- API Root: `http://localhost:8000/`
-- Health Check: `http://localhost:8000/api/health`
-- Interactive Docs: `http://localhost:8000/docs`
-
-**Terminal 2 — Frontend (Vite + React):**
-```powershell
-cd frontend
+cd D:\projects\p2\frontend
+npm install
 npm run dev
 ```
-- Web Application: `http://localhost:5173`
+- Web App: `http://localhost:5173`
 
 ---
 
-## 10. Current Development Phase
+## 6. Testing Instructions
 
-**Phase 1: Project Initialization and Environment Setup (Completed)**
-- Monorepo folder structure (`frontend/`, `backend/`, `ml/`, `docs/`).
-- React + Vite + Tailwind CSS v4 frontend with Axios health-check integration.
-- FastAPI backend with CORS, root endpoint (`/`), and real MySQL health-check endpoint (`/api/health`).
-- Environment variable configuration via `.env.example` and `pydantic-settings`.
-- Git initialization and security `.gitignore` rules.
+```powershell
+# Backend tests (from D:\projects\p2\backend)
+.\venv\Scripts\pytest.exe -v
+
+# ML & Inference tests (from D:\projects\p2)
+python -m pytest ml/tests/ -v
+
+# Frontend production build (from D:\projects\p2\frontend)
+npm run build
+```
 
 ---
 
-## 11. Planned Future Development Phases
+## 7. Limitations & Future Scope
 
-- **Phase 2:** Database schema design, SQLAlchemy models, equipment & sensor CRUD APIs, and authentication.
-- **Phase 3:** Exploratory data analysis, preprocessing pipelines, and ML/DL model training (Scikit-learn, XGBoost, TensorFlow/Keras) for failure prediction, anomaly detection, and RUL estimation.
-- **Phase 4:** Model serving integration, SHAP explainable AI endpoints, and full interactive analytics dashboards in React.
-- **Phase 5:** End-to-end testing, performance tuning, and deployment readiness.
+- **Synthetic Datasets:** AI4I 2020 and NASA C-MAPSS are synthetic/simulated benchmarks; results do not guarantee real-world factory performance without live plant telemetry validation.
+- **Pending Integration:** Connecting Phase 6/7/9/10 ML modules to FastAPI endpoints and wiring all Phase 2 dashboard pages from session demo data to live MySQL + ML APIs are reserved for upcoming integration phases.

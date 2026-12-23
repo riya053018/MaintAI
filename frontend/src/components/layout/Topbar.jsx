@@ -9,8 +9,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { useAppState } from '../../context/AppStateContext'
 import { useAuth } from '../../context/AuthContext'
+import { getAlerts, updateAlertStatusApi } from '../../services/api'
 import NotificationPanel from './NotificationPanel'
 
 const ROUTE_META = {
@@ -32,8 +32,8 @@ const ROUTE_META = {
 export default function Topbar({ onOpenSidebar }) {
   const location = useLocation()
   const navigate = useNavigate()
-  const { alerts, markAlertRead, markAllAlertsRead } = useAppState()
-  const { user, logout } = useAuth()
+  const { user, logout, isAuthenticated } = useAuth()
+  const [alerts, setAlerts] = useState([])
 
   const [searchQuery, setSearchQuery] = useState('')
   const [notifOpen, setNotifOpen] = useState(false)
@@ -41,7 +41,33 @@ export default function Topbar({ onOpenSidebar }) {
   const notifRef = useRef(null)
   const profileRef = useRef(null)
 
-  const unreadCount = alerts.filter((a) => !a.read).length
+  const unreadCount = alerts.filter((a) => a.status === 'open').length
+
+  useEffect(() => {
+    if (!isAuthenticated) return
+    getAlerts({ page: 1, page_size: 10 })
+      .then((res) => setAlerts(res.items || []))
+      .catch(() => {})
+  }, [isAuthenticated, location.pathname])
+
+  const markAlertRead = async (id) => {
+    try {
+      const updated = await updateAlertStatusApi(id, 'acknowledged')
+      setAlerts((prev) => prev.map((a) => (a.id === id ? updated : a)))
+    } catch {
+      // Ignore if already acknowledged
+    }
+  }
+
+  const markAllAlertsRead = async () => {
+    const openAlerts = alerts.filter((a) => a.status === 'open')
+    await Promise.all(
+      openAlerts.map((a) => updateAlertStatusApi(a.id, 'acknowledged').catch(() => null))
+    )
+    setAlerts((prev) =>
+      prev.map((a) => (a.status === 'open' ? { ...a, status: 'acknowledged' } : a))
+    )
+  }
 
   const isMachineDetail = location.pathname.startsWith('/machines/')
   const meta = isMachineDetail

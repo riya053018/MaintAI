@@ -236,3 +236,16 @@ export const getDashboardMachineStatus = (limit = 20) =>
 
 export const getDashboardRecentActivity = (limit = 15) =>
   apiClient.get('/api/dashboard/recent-activity', { params: { limit } }).then((r) => r.data)
+
+// --- Machine Learning & Explainability (Phase 6, 7, 10 Integration) ---
+export const predictFailureMlApi = (payload) =>
+  apiClient.post('/api/ml/predict-failure', payload).then((r) => r.data)
+
+export const detectAnomalyMlApi = (payload) =>
+  apiClient.post('/api/ml/detect-anomaly', payload).then((r) => r.data)
+
+export const getGlobalShapApi = () =>
+  apiClient.get('/api/ml/explainability/global').then((r) => r.data)
+
+export const getModelPerformanceApi = () =>
+  apiClient.get('/api/ml/model-performance').then((r) => r.data)

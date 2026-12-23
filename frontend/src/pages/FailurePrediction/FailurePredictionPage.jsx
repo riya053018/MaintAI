@@ -1,38 +1,47 @@
-import { Activity, Cpu, Info, Play } from 'lucide-react'
-import { useState } from 'react'
-import DemoBanner from '../../components/common/DemoBanner'
+import { Activity, Cpu, Loader2, Play } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import PageHeader from '../../components/common/PageHeader'
 import StatusBadge from '../../components/common/StatusBadge'
-import { useAppState } from '../../context/AppStateContext'
+import {
+  getMachines,
+  predictFailureMlApi,
+} from '../../services/api'
 
 export default function FailurePredictionPage() {
-  const { machines } = useAppState()
-  const [selectedMachineId, setSelectedMachineId] = useState(machines[0]?.id || 'MCH-101')
-  const selectedMachine = machines.find((m) => m.id === selectedMachineId) || machines[0]
+  const [machines, setMachines] = useState([])
+  const [selectedMachineId, setSelectedMachineId] = useState('')
 
   const [inputs, setInputs] = useState({
-    airTemp: selectedMachine?.sensors.airTemp ?? 25.0,
-    processTemp: selectedMachine?.sensors.processTemp ?? 35.5,
-    rotationalSpeed: selectedMachine?.sensors.rotationalSpeed ?? 1500,
-    torque: selectedMachine?.sensors.torque ?? 40.0,
-    toolWear: selectedMachine?.sensors.toolWear ?? 50,
+    machine_type: 'L',
+    air_temperature: 298.2,
+    process_temperature: 308.7,
+    rotational_speed: 1551,
+    torque: 42.8,
+    tool_wear: 12,
   })
   const [errors, setErrors] = useState({})
-  const [previewTriggered, setPreviewTriggered] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [apiError, setApiError] = useState('')
+  const [result, setResult] = useState(null)
 
-  const handleMachineChange = (id) => {
-    setSelectedMachineId(id)
-    const m = machines.find((item) => item.id === id)
-    if (m) {
-      setInputs({ ...m.sensors })
-    }
-    setPreviewTriggered(false)
-  }
+  useEffect(() => {
+    getMachines({ page: 1, page_size: 100 })
+      .then((res) => {
+        const items = res.items || []
+        setMachines(items)
+        if (items.length > 0) {
+          setSelectedMachineId(String(items[0].id))
+        }
+      })
+      .catch(() => {
+        // Machine list is optional for standalone prediction
+      })
+  }, [])
 
   const validate = () => {
     const errs = {}
-    Object.entries(inputs).forEach(([key, val]) => {
-      if (val === '' || Number.isNaN(Number(val))) {
+    ;['air_temperature', 'process_temperature', 'rotational_speed', 'torque', 'tool_wear'].forEach((key) => {
+      if (inputs[key] === '' || Number.isNaN(Number(inputs[key]))) {
         errs[key] = 'Enter a valid numeric value.'
       }
     })
@@ -40,28 +49,46 @@ export default function FailurePredictionPage() {
     return Object.keys(errs).length === 0
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     if (!validate()) return
-    setPreviewTriggered(true)
+    setSubmitting(true)
+    setApiError('')
+    try {
+      const payload = {
+        machine_id: selectedMachineId ? Number(selectedMachineId) : null,
+        machine_type: inputs.machine_type,
+        air_temperature: Number(inputs.air_temperature),
+        process_temperature: Number(inputs.process_temperature),
+        rotational_speed: Number(inputs.rotational_speed),
+        torque: Number(inputs.torque),
+        tool_wear: Number(inputs.tool_wear),
+        save_record: Boolean(selectedMachineId),
+      }
+      const data = await predictFailureMlApi(payload)
+      setResult(data)
+    } catch (err) {
+      setApiError(err.response?.data?.detail || 'Prediction request failed.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Failure Prediction"
-        subtitle="Submit AI4I-compatible sensor parameters to preview the future ML failure classification workflow."
-        badge="ML Integration Pending"
+        subtitle="Run real XGBoost failure classification and SHAP feature attribution on AI4I-compatible sensor inputs."
+        badge="XGBoost + SHAP Connected"
       />
 
-      <DemoBanner
-        tone="amber"
-        title="Preview State — ML Model Not Yet Connected"
-        message="Trained failure classification models (Logistic Regression, Random Forest, XGBoost) will be connected in Phase 3. Submitting this form displays the reserved prediction layout without fabricating probabilities."
-      />
+      {apiError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
+          {apiError}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Input Form */}
         <form
           onSubmit={handleSubmit}
           className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-4"
@@ -73,50 +100,66 @@ export default function FailurePredictionPage() {
             </h3>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-slate-700">
-              Target Machine
-            </label>
-            <select
-              value={selectedMachineId}
-              onChange={(e) => handleMachineChange(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-            >
-              {machines.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.id} — {m.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-medium text-slate-700">
-                Air Temperature (°C)
+                Target Machine (optional)
               </label>
-              <input
-                type="number"
-                step="0.1"
-                value={inputs.airTemp}
-                onChange={(e) => setInputs({ ...inputs, airTemp: e.target.value })}
+              <select
+                value={selectedMachineId}
+                onChange={(e) => setSelectedMachineId(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-              />
-              {errors.airTemp && <p className="mt-1 text-xs text-rose-600">{errors.airTemp}</p>}
+              >
+                <option value="">Standalone (do not save to DB)</option>
+                {machines.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.machine_code} — {m.machine_name}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-700">
-                Process Temperature (°C)
+                Product Type (AI4I)
+              </label>
+              <select
+                value={inputs.machine_type}
+                onChange={(e) => setInputs({ ...inputs, machine_type: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              >
+                <option value="L">L (Low)</option>
+                <option value="M">M (Medium)</option>
+                <option value="H">H (High)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700">
+                Air Temperature (K)
               </label>
               <input
                 type="number"
                 step="0.1"
-                value={inputs.processTemp}
-                onChange={(e) => setInputs({ ...inputs, processTemp: e.target.value })}
+                value={inputs.air_temperature}
+                onChange={(e) => setInputs({ ...inputs, air_temperature: e.target.value })}
                 className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               />
-              {errors.processTemp && <p className="mt-1 text-xs text-rose-600">{errors.processTemp}</p>}
+              {errors.air_temperature && <p className="mt-1 text-xs text-rose-600">{errors.air_temperature}</p>}
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700">
+                Process Temperature (K)
+              </label>
+              <input
+                type="number"
+                step="0.1"
+                value={inputs.process_temperature}
+                onChange={(e) => setInputs({ ...inputs, process_temperature: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              />
+              {errors.process_temperature && <p className="mt-1 text-xs text-rose-600">{errors.process_temperature}</p>}
             </div>
 
             <div>
@@ -126,13 +169,11 @@ export default function FailurePredictionPage() {
               <input
                 type="number"
                 step="1"
-                value={inputs.rotationalSpeed}
-                onChange={(e) => setInputs({ ...inputs, rotationalSpeed: e.target.value })}
+                value={inputs.rotational_speed}
+                onChange={(e) => setInputs({ ...inputs, rotational_speed: e.target.value })}
                 className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               />
-              {errors.rotationalSpeed && (
-                <p className="mt-1 text-xs text-rose-600">{errors.rotationalSpeed}</p>
-              )}
+              {errors.rotational_speed && <p className="mt-1 text-xs text-rose-600">{errors.rotational_speed}</p>}
             </div>
 
             <div>
@@ -156,88 +197,105 @@ export default function FailurePredictionPage() {
               <input
                 type="number"
                 step="1"
-                value={inputs.toolWear}
-                onChange={(e) => setInputs({ ...inputs, toolWear: e.target.value })}
+                value={inputs.tool_wear}
+                onChange={(e) => setInputs({ ...inputs, tool_wear: e.target.value })}
                 className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               />
-              {errors.toolWear && <p className="mt-1 text-xs text-rose-600">{errors.toolWear}</p>}
+              {errors.tool_wear && <p className="mt-1 text-xs text-rose-600">{errors.tool_wear}</p>}
             </div>
           </div>
 
           <button
             type="submit"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700 cursor-pointer"
+            disabled={submitting}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
           >
-            <Play className="h-4 w-4" />
-            Run Prediction
+            {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+            {submitting ? 'Running XGBoost + SHAP...' : 'Run Prediction'}
           </button>
         </form>
 
-        {/* Reserved Result Layout */}
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
               <Activity className="h-4 w-4 text-blue-600" />
               <h3 className="text-sm font-semibold text-slate-900">
-                Prediction Result Layout (Reserved)
+                Model Prediction Output
               </h3>
             </div>
-            <StatusBadge status="Preview" variant="info" />
+            {result && (
+              <StatusBadge
+                status={result.risk_level}
+                variant={
+                  result.risk_level === 'High'
+                    ? 'critical'
+                    : result.risk_level === 'Medium'
+                    ? 'warning'
+                    : 'healthy'
+                }
+              />
+            )}
           </div>
 
-          {previewTriggered && (
-            <div className="rounded-lg border border-blue-200 bg-blue-50 p-3.5 text-xs text-blue-900">
-              <div className="flex items-start gap-2">
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-                <span>
-                  Preview validated for <strong>{selectedMachine?.id}</strong>. Live inference is disabled until Phase 3 ML model serving is integrated; no synthetic probability is generated.
-                </span>
+          {!result ? (
+            <p className="text-xs text-slate-500">
+              Submit sensor parameters on the left to compute a real failure probability and SHAP explanation from the saved Phase 6 XGBoost pipeline.
+            </p>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                  <p className="text-xs font-medium text-slate-500">Failure Probability</p>
+                  <p className="mt-2 text-2xl font-bold text-slate-900">
+                    {(result.failure_probability * 100).toFixed(2)}%
+                  </p>
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Threshold: {result.threshold_used} · {result.model_name}
+                  </p>
+                </div>
+
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                  <p className="text-xs font-medium text-slate-500">Predicted Outcome</p>
+                  <p className="mt-2 text-lg font-bold text-slate-900">
+                    {result.failure_prediction === 1 ? 'Failure Likely (1)' : 'Normal Operation (0)'}
+                  </p>
+                  {result.saved_prediction_id && (
+                    <p className="mt-1 text-[11px] text-emerald-700 font-medium">
+                      Saved to MySQL (Prediction #{result.saved_prediction_id})
+                    </p>
+                  )}
+                </div>
               </div>
-            </div>
+
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-slate-800">
+                    Top Contributing Features (SHAP — {result.shap_output_space})
+                  </p>
+                  <span className="text-[11px] font-mono text-slate-500">
+                    Base value: {result.shap_base_value}
+                  </span>
+                </div>
+                <div className="mt-2.5 space-y-1.5">
+                  {result.feature_contributions.slice(0, 5).map((item) => (
+                    <div key={item.feature} className="flex items-center justify-between text-xs">
+                      <span className="text-slate-700">{item.feature}</span>
+                      <span
+                        className={`font-mono font-semibold ${
+                          item.shap_value >= 0 ? 'text-rose-600' : 'text-emerald-600'
+                        }`}
+                      >
+                        {item.shap_value >= 0 ? '+' : ''}
+                        {item.shap_value.toFixed(4)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <p className="text-[11px] text-slate-500">{result.disclaimer}</p>
+            </>
           )}
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-              <p className="text-xs font-medium text-slate-500">Failure Probability</p>
-              <p className="mt-2 text-lg font-bold text-slate-700">
-                Pending ML Model
-              </p>
-              <p className="mt-1 text-[11px] text-slate-500">
-                Awaiting Phase 3 classifier output
-              </p>
-            </div>
-
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-              <p className="text-xs font-medium text-slate-500">Risk Classification</p>
-              <div className="mt-2">
-                <StatusBadge status="Awaiting Model" variant="info" />
-              </div>
-              <p className="mt-2 text-[11px] text-slate-500">
-                Healthy / Warning / Critical tier
-              </p>
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <p className="text-xs font-semibold text-slate-800">
-              Prediction Explanation
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-600">
-              Once connected to the FastAPI inference endpoint, this section will summarize the model&apos;s classification decision and recommended maintenance action for the submitted sensor snapshot.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <p className="text-xs font-semibold text-slate-800">
-              Important Contributing Features (Reserved)
-            </p>
-            <ul className="mt-2 space-y-1.5 text-xs text-slate-600">
-              <li>• Torque (Nm) — awaiting SHAP attribution</li>
-              <li>• Process Temperature (°C) — awaiting SHAP attribution</li>
-              <li>• Tool Wear (min) — awaiting SHAP attribution</li>
-              <li>• Rotational Speed (RPM) — awaiting SHAP attribution</li>
-            </ul>
-          </div>
         </div>
       </div>
     </div>

@@ -3,16 +3,23 @@
 import json
 import math
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 import joblib
 import pandas as pd
 
-from ml.src.train_anomaly_model import (
-    ANOMALY_FEATURES,
-    ANOMALY_METADATA_PATH,
-    ANOMALY_MODEL_PATH,
-)
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+ANOMALY_MODEL_DIR = PROJECT_ROOT / "ml" / "models" / "anomaly_detection"
+ANOMALY_MODEL_PATH = ANOMALY_MODEL_DIR / "isolation_forest.joblib"
+ANOMALY_METADATA_PATH = ANOMALY_MODEL_DIR / "metadata.json"
+
+ANOMALY_FEATURES: List[str] = [
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]",
+]
 
 
 def load_anomaly_model_and_metadata(

@@ -1,94 +1,112 @@
-import { Download, FileText } from 'lucide-react'
-import { useState } from 'react'
-import DemoBanner from '../../components/common/DemoBanner'
+import { Download } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import FilterDropdown from '../../components/common/FilterDropdown'
 import PageHeader from '../../components/common/PageHeader'
 import StatCard from '../../components/common/StatCard'
-import { useAppState } from '../../context/AppStateContext'
+import { EmptyState, ErrorState, LoadingState } from '../../components/common/States'
+import {
+  getAnomalies,
+  getMachines,
+  getMaintenanceRecords,
+  getModelPerformanceApi,
+  getPredictions,
+} from '../../services/api'
 import { downloadCsv } from '../../utils/csvExport'
-import { DEMO_ANOMALIES, DEMO_PREDICTION_HISTORY } from '../../utils/demoData'
 
 export default function ReportsPage() {
-  const { machines, maintenanceTasks } = useAppState()
+  const [machines, setMachines] = useState([])
+  const [predictions, setPredictions] = useState([])
+  const [anomalies, setAnomalies] = useState([])
+  const [maintenance, setMaintenance] = useState([])
+  const [bestModelName, setBestModelName] = useState('XGBoost')
   const [selectedMachine, setSelectedMachine] = useState('All')
-  const [dateRange, setDateRange] = useState('7d')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    Promise.all([
+      getMachines({ page: 1, page_size: 100 }),
+      getPredictions({ page: 1, page_size: 100 }),
+      getAnomalies({ page: 1, page_size: 100 }),
+      getMaintenanceRecords({ page: 1, page_size: 100 }),
+      getModelPerformanceApi(),
+    ])
+      .then(([mRes, pRes, aRes, mntRes, perfRes]) => {
+        setMachines(mRes.items || [])
+        setPredictions(pRes.items || [])
+        setAnomalies(aRes.items || [])
+        setMaintenance(mntRes.items || [])
+        if (perfRes?.failure_classification?.best_model?.best_model_name) {
+          setBestModelName(perfRes.failure_classification.best_model.best_model_name)
+        }
+      })
+      .catch((err) => {
+        setError(err.response?.data?.detail || 'Failed to load report data from MySQL.')
+      })
+      .finally(() => setLoading(false))
+  }, [])
 
   const scopedMachines =
     selectedMachine === 'All'
       ? machines
-      : machines.filter((m) => m.id === selectedMachine)
+      : machines.filter((m) => String(m.id) === selectedMachine)
 
   const scopedPredictions =
     selectedMachine === 'All'
-      ? DEMO_PREDICTION_HISTORY
-      : DEMO_PREDICTION_HISTORY.filter((p) => p.machineId === selectedMachine)
+      ? predictions
+      : predictions.filter((p) => String(p.machine_id) === selectedMachine)
 
   const scopedAnomalies =
     selectedMachine === 'All'
-      ? DEMO_ANOMALIES
-      : DEMO_ANOMALIES.filter((a) => a.machineId === selectedMachine)
+      ? anomalies
+      : anomalies.filter((a) => String(a.machine_id) === selectedMachine)
 
   const scopedMaintenance =
     selectedMachine === 'All'
-      ? maintenanceTasks
-      : maintenanceTasks.filter((t) => t.machineId === selectedMachine)
+      ? maintenance
+      : maintenance.filter((t) => String(t.machine_id) === selectedMachine)
 
   const handleDownloadCsv = () => {
     const headers = [
-      'Machine ID',
+      'ID',
+      'Machine Code',
       'Machine Name',
       'Category',
       'Location',
-      'Status',
-      'Health Score (%)',
-      'Risk (%) [Demo]',
-      'Last Updated',
+      'Operational Status',
+      'Installation Date',
     ]
     const rows = scopedMachines.map((m) => [
       m.id,
-      m.name,
-      m.category,
+      m.machine_code,
+      m.machine_name,
+      m.machine_type,
       m.location,
-      m.status,
-      m.healthScore,
-      m.riskPercent,
-      m.lastUpdated,
+      m.operational_status,
+      m.installation_date,
     ])
-    downloadCsv(`maintai-report-${selectedMachine.toLowerCase()}-${dateRange}.csv`, headers, rows)
+    downloadCsv(`maintai-report-${selectedMachine.toLowerCase()}.csv`, headers, rows)
   }
+
+  if (loading) return <LoadingState message="Loading live MySQL report summary..." />
+  if (error) return <ErrorState title="Report Load Error" message={error} />
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Reports &amp; Export"
-        subtitle="Review operational summaries and export available demonstration fleet data."
-        badge="Demo Summary"
+        subtitle="Operational summaries derived from MySQL and exportable as CSV."
         actions={
-          <>
-            <button
-              type="button"
-              onClick={handleDownloadCsv}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
-            >
-              <Download className="h-4 w-4" />
-              Download CSV
-            </button>
-            <button
-              type="button"
-              disabled
-              title="PDF export requires a dedicated PDF generation module in a future phase"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-400 cursor-not-allowed"
-            >
-              <FileText className="h-4 w-4" />
-              PDF Export (Planned)
-            </button>
-          </>
+          <button
+            type="button"
+            disabled={scopedMachines.length === 0}
+            onClick={handleDownloadCsv}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
+          >
+            <Download className="h-4 w-4" />
+            Download CSV
+          </button>
         }
-      />
-
-      <DemoBanner
-        title="Demonstration Report Data"
-        message="Downloading CSV genuinely exports the currently filtered demonstration machine summary. Model performance metrics are omitted until Phase 3 ML training."
       />
 
       <div className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
@@ -98,84 +116,81 @@ export default function ReportsPage() {
           onChange={setSelectedMachine}
           options={[
             { value: 'All', label: 'All Machines' },
-            ...machines.map((m) => ({ value: m.id, label: `${m.id} — ${m.name}` })),
-          ]}
-        />
-        <FilterDropdown
-          label="Date Range"
-          value={dateRange}
-          onChange={setDateRange}
-          options={[
-            { value: '24h', label: 'Last 24 Hours' },
-            { value: '7d', label: 'Last 7 Days' },
-            { value: '30d', label: 'Last 30 Days' },
+            ...machines.map((m) => ({
+              value: String(m.id),
+              label: `${m.machine_code} — ${m.machine_name}`,
+            })),
           ]}
         />
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard
-          title="Machine Health"
-          value={`${scopedMachines.length} Assets`}
-          subtitle={`${scopedMachines.filter((m) => m.status === 'Healthy').length} healthy (Demo)`}
+          title="Machines"
+          value={scopedMachines.length}
+          subtitle={`${scopedMachines.filter((m) => m.operational_status === 'healthy').length} healthy`}
           tone="green"
         />
         <StatCard
-          title="Failure Predictions"
+          title="Predictions"
           value={scopedPredictions.length}
-          subtitle="Demo history entries"
+          subtitle="Stored in MySQL"
           tone="blue"
         />
         <StatCard
           title="Anomalies"
           value={scopedAnomalies.length}
-          subtitle="Demo flagged events"
+          subtitle="Stored in MySQL"
           tone="amber"
         />
         <StatCard
           title="Maintenance"
           value={scopedMaintenance.length}
-          subtitle={`${scopedMaintenance.filter((t) => t.status === 'Pending').length} pending`}
+          subtitle={`${scopedMaintenance.filter((t) => t.status === 'pending').length} pending`}
           tone="slate"
         />
         <StatCard
-          title="Model Performance"
-          value="Pending"
-          subtitle="No fabricated metrics"
-          tone="slate"
+          title="Active Classifier"
+          value={bestModelName}
+          subtitle="Phase 6 AI4I"
+          tone="blue"
         />
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
         <h3 className="mb-3 text-sm font-semibold text-slate-900">
-          Export Preview — Machine Health Summary (Demo)
+          Machine Health Export Preview (MySQL)
         </h3>
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-            <thead className="bg-slate-50 uppercase tracking-wider text-slate-500">
-              <tr>
-                <th className="px-3 py-2.5">ID</th>
-                <th className="px-3 py-2.5">Name</th>
-                <th className="px-3 py-2.5">Category</th>
-                <th className="px-3 py-2.5">Location</th>
-                <th className="px-3 py-2.5">Status</th>
-                <th className="px-3 py-2.5">Health Score</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {scopedMachines.map((m) => (
-                <tr key={m.id}>
-                  <td className="px-3 py-2.5 font-mono font-semibold">{m.id}</td>
-                  <td className="px-3 py-2.5 font-medium text-slate-900">{m.name}</td>
-                  <td className="px-3 py-2.5 text-slate-600">{m.category}</td>
-                  <td className="px-3 py-2.5 text-slate-600">{m.location}</td>
-                  <td className="px-3 py-2.5">{m.status}</td>
-                  <td className="px-3 py-2.5 font-semibold">{m.healthScore}%</td>
+        {scopedMachines.length === 0 ? (
+          <EmptyState title="No machines available to export" />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+              <thead className="bg-slate-50 uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="px-3 py-2.5">Code</th>
+                  <th className="px-3 py-2.5">Name</th>
+                  <th className="px-3 py-2.5">Category</th>
+                  <th className="px-3 py-2.5">Location</th>
+                  <th className="px-3 py-2.5">Status</th>
+                  <th className="px-3 py-2.5">Installed</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {scopedMachines.map((m) => (
+                  <tr key={m.id}>
+                    <td className="px-3 py-2.5 font-mono font-semibold">{m.machine_code}</td>
+                    <td className="px-3 py-2.5 font-medium text-slate-900">{m.machine_name}</td>
+                    <td className="px-3 py-2.5 text-slate-600">{m.machine_type}</td>
+                    <td className="px-3 py-2.5 text-slate-600">{m.location}</td>
+                    <td className="px-3 py-2.5">{m.operational_status}</td>
+                    <td className="px-3 py-2.5">{m.installation_date}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   )

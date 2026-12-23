@@ -36,3 +36,28 @@ This directory houses all datasets, exploratory notebooks, preprocessing pipelin
 - **Dataset Placement:** Place `train_FD001.txt`, `test_FD001.txt`, `RUL_FD001.txt` (and optionally `FD002`–`FD004`) inside `ml/datasets/raw/nasa_cmapss/`.
 - **Run:** `python -m ml.src.train_rul_models` and `ml/notebooks/phase8_rul_prediction.ipynb`
 - **Dataset Limitation:** NASA C-MAPSS simulates commercial turbofan engine degradation; RUL estimates from this dataset must **not** be interpreted directly as real-world industrial factory machine lifetimes.
+
+---
+
+## Phase 9 — Production LSTM RUL Inference Architecture
+
+Phase 9 provides a modular, production-ready inference package under `ml/inference/` without modifying the Phase 8 weights or connecting to FastAPI yet.
+
+### Architecture (`ml/inference/`)
+
+- `config.py`: Artifact paths, required C-MAPSS input schema (`engine_id`, `time_in_cycles`, `operational_setting_1..3`, `sensor_1..21`), and file/console logging (`ml/outputs/phase9/logs/rul_inference.log`).
+- `model_loader.py`: Version-aware cached loader (`load_rul_artifacts`) that validates `model.keras`, `scaler.joblib`, `metadata.json`, feature count, and Keras input shape.
+- `input_validator.py`: Strict validation for required fields, finite numeric types, single engine ID, duplicate cycles, and chronological cycle ordering.
+- `preprocessing.py`: Inference-only `StandardScaler.transform` preserving exact Phase 8 feature order (never refits).
+- `sequence_builder.py`: Sorts by `time_in_cycles`, selects latest `seq_length` cycles, left-pads short histories with the earliest reading, and returns `(1, seq_length, num_features)`.
+- `rul_predictor.py`: `RULPredictor` class providing `predict_single()` and `predict_batch()` (independent per-engine validation and error isolation), ensuring non-negative RUL in operating cycles.
+
+### How to Run Phase 9 (Windows PowerShell)
+
+```powershell
+# Run Phase 9 inference tests
+python -m pytest ml/tests/test_rul_inference.py -v
+
+# Run Phase 9 demonstration script (requires Phase 8 trained artifacts & NASA FD001 test data)
+python -m ml.src.demo_rul_inference
+```

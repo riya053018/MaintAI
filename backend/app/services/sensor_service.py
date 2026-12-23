@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import HTTPException, status
@@ -58,7 +58,7 @@ def create_sensor_reading(db: Session, payload: SensorReadingCreate) -> SensorRe
         torque=payload.torque,
         tool_wear=payload.tool_wear,
         vibration=payload.vibration,
-        recorded_at=payload.recorded_at or datetime.utcnow(),
+        recorded_at=payload.recorded_at or datetime.now(timezone.utc).replace(tzinfo=None),
     )
     db.add(reading)
     db.commit()

@@ -1,9 +1,11 @@
 import { Bell, CheckCircle2, Info, Layout, Server, Shield, User } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import BackendStatusCard from '../../components/BackendStatusCard'
 import DemoBanner from '../../components/common/DemoBanner'
 import PageHeader from '../../components/common/PageHeader'
 import { useAppState } from '../../context/AppStateContext'
+import { useAuth } from '../../context/AuthContext'
 import { useBackendHealth } from '../../hooks/useBackendHealth'
 
 const TABS = [
@@ -16,6 +18,7 @@ const TABS = [
 ]
 
 export default function SettingsPage() {
+  const { user, isAdmin } = useAuth()
   const { preferences, setPreferences } = useAppState()
   const { health, loading, error, lastChecked, refresh } = useBackendHealth()
   const [activeTab, setActiveTab] = useState('profile')
@@ -76,40 +79,43 @@ export default function SettingsPage() {
           {activeTab === 'profile' && (
             <div className="space-y-4">
               <h3 className="text-base font-semibold text-slate-900">
-                Profile Settings (Frontend Demo)
+                Authenticated Profile
               </h3>
+              <p className="text-xs text-slate-500">
+                Loaded from MySQL via <code className="rounded bg-slate-100 px-1 py-0.5 text-blue-700">/api/auth/me</code>.
+              </p>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-medium text-slate-700">
-                    Display Name
+                    Full Name
                   </label>
                   <input
                     type="text"
-                    value={preferences.displayName}
-                    onChange={(e) => updatePref('displayName', e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                    readOnly
+                    value={user?.full_name || ''}
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700">
-                    Role Label
+                    Assigned Role
                   </label>
                   <input
                     type="text"
-                    value={preferences.roleLabel}
-                    onChange={(e) => updatePref('roleLabel', e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                    readOnly
+                    value={user?.role || ''}
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
                   />
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-medium text-slate-700">
-                    Demo Contact Email
+                    Email Address
                   </label>
                   <input
                     type="email"
-                    value={preferences.email}
-                    onChange={(e) => updatePref('email', e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                    readOnly
+                    value={user?.email || ''}
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
                   />
                 </div>
               </div>
@@ -119,19 +125,27 @@ export default function SettingsPage() {
           {activeTab === 'account' && (
             <div className="space-y-4">
               <h3 className="text-base font-semibold text-slate-900">
-                Account Preferences
+                Account &amp; Security Status
               </h3>
-              <p className="text-xs text-slate-600">
-                Authentication and server-persisted account management are not implemented in Phase 2.
-              </p>
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700 space-y-2">
                 <p>
-                  <strong>Authentication Status:</strong> Planned for future backend phase
+                  <strong>Authentication:</strong> Active (JWT Bearer Token + Argon2)
                 </p>
                 <p>
-                  <strong>Session Mode:</strong> Frontend-only demonstration workspace
+                  <strong>Account Status:</strong> {user?.is_active ? 'Active' : 'Inactive'}
+                </p>
+                <p>
+                  <strong>Role Permissions:</strong> {user?.role}
                 </p>
               </div>
+              {isAdmin && (
+                <Link
+                  to="/users"
+                  className="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                >
+                  Open Admin User Management
+                </Link>
+              )}
             </div>
           )}
 

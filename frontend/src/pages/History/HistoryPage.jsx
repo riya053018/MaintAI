@@ -1,65 +1,79 @@
 import { ChevronLeft, ChevronRight, Eye } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import DemoBanner from '../../components/common/DemoBanner'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import FilterDropdown from '../../components/common/FilterDropdown'
 import Modal from '../../components/common/Modal'
 import PageHeader from '../../components/common/PageHeader'
 import SearchBar from '../../components/common/SearchBar'
-import { EmptyState } from '../../components/common/States'
+import { EmptyState, ErrorState, LoadingState } from '../../components/common/States'
 import StatusBadge from '../../components/common/StatusBadge'
-import { useAppState } from '../../context/AppStateContext'
-import { DEMO_PREDICTION_HISTORY } from '../../utils/demoData'
+import { getMachines, getPredictions } from '../../services/api'
 
 export default function HistoryPage() {
-  const { machines } = useAppState()
+  const [machines, setMachines] = useState([])
+  const [records, setRecords] = useState([])
+  const [total, setTotal] = useState(0)
+  const [totalPages, setTotalPages] = useState(1)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
   const [search, setSearch] = useState('')
   const [machineFilter, setMachineFilter] = useState('All')
   const [riskFilter, setRiskFilter] = useState('All')
-  const [dateFilter, setDateFilter] = useState('')
   const [page, setPage] = useState(1)
   const [selectedRecord, setSelectedRecord] = useState(null)
-  const pageSize = 4
+  const pageSize = 10
+
+  useEffect(() => {
+    getMachines({ page: 1, page_size: 100 })
+      .then((res) => setMachines(res.items || []))
+      .catch(() => {})
+  }, [])
+
+  const loadHistory = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const params = { page, page_size: pageSize }
+      if (machineFilter !== 'All') params.machine_id = Number(machineFilter)
+      if (riskFilter !== 'All') params.risk_category = riskFilter
+      const res = await getPredictions(params)
+      setRecords(res.items || [])
+      setTotal(res.total || 0)
+      setTotalPages(res.total_pages || 1)
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to load prediction history.')
+    } finally {
+      setLoading(false)
+    }
+  }, [page, machineFilter, riskFilter])
+
+  useEffect(() => {
+    loadHistory()
+  }, [loadHistory])
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return DEMO_PREDICTION_HISTORY.filter((item) => {
-      const matchesSearch =
-        !q ||
-        item.id.toLowerCase().includes(q) ||
-        item.machineId.toLowerCase().includes(q) ||
-        item.machineName.toLowerCase().includes(q) ||
-        item.result.toLowerCase().includes(q)
-      const matchesMachine = machineFilter === 'All' || item.machineId === machineFilter
-      const matchesRisk = riskFilter === 'All' || item.riskCategory === riskFilter
-      const matchesDate = !dateFilter || item.date.startsWith(dateFilter)
-      return matchesSearch && matchesMachine && matchesRisk && matchesDate
-    })
-  }, [search, machineFilter, riskFilter, dateFilter])
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
-  const currentPage = Math.min(page, totalPages)
-  const paginated = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+    if (!q) return records
+    return records.filter(
+      (item) =>
+        String(item.id).includes(q) ||
+        String(item.machine_id).includes(q) ||
+        item.predicted_result.toLowerCase().includes(q) ||
+        item.model_name.toLowerCase().includes(q)
+    )
+  }, [records, search])
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Prediction History"
-        subtitle="Audit log of equipment failure prediction runs and risk classifications."
-        badge="Demo Data"
-      />
-
-      <DemoBanner
-        title="Demonstration History"
-        message="Records below illustrate the prediction audit log format. Actual inference history will populate from MySQL after Phase 3 model integration."
+        subtitle="Audit log of stored machine failure prediction runs from MySQL."
       />
 
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">
         <SearchBar
           value={search}
-          onChange={(v) => {
-            setSearch(v)
-            setPage(1)
-          }}
+          onChange={setSearch}
           placeholder="Search prediction ID, machine, or result..."
           className="w-full lg:w-72"
         />
@@ -74,7 +88,7 @@ export default function HistoryPage() {
             }}
             options={[
               { value: 'All', label: 'All Machines' },
-              ...machines.map((m) => ({ value: m.id, label: m.id })),
+              ...machines.map((m) => ({ value: String(m.id), label: m.machine_code })),
             ]}
           />
           <FilterDropdown
@@ -86,26 +100,24 @@ export default function HistoryPage() {
             }}
             options={[
               { value: 'All', label: 'All Risks' },
-              { value: 'Healthy', label: 'Healthy' },
-              { value: 'Warning', label: 'Warning' },
-              { value: 'Critical', label: 'Critical' },
+              { value: 'low', label: 'Low' },
+              { value: 'medium', label: 'Medium' },
+              { value: 'high', label: 'High' },
+              { value: 'critical', label: 'Critical' },
             ]}
-          />
-          <input
-            type="date"
-            value={dateFilter}
-            onChange={(e) => {
-              setDateFilter(e.target.value)
-              setPage(1)
-            }}
-            aria-label="Filter by date"
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
           />
         </div>
       </div>
 
-      {paginated.length === 0 ? (
-        <EmptyState title="No prediction records match your filters" />
+      {loading ? (
+        <LoadingState message="Loading prediction history from MySQL..." />
+      ) : error ? (
+        <ErrorState title="Load Error" message={error} onRetry={loadHistory} />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          title="No prediction records found"
+          description="Run a failure prediction for a registered machine to record history."
+        />
       ) : (
         <>
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
@@ -115,23 +127,33 @@ export default function HistoryPage() {
                   <th className="px-4 py-3">Machine ID</th>
                   <th className="px-4 py-3">Prediction Date</th>
                   <th className="px-4 py-3">Predicted Result</th>
-                  <th className="px-4 py-3">Risk Category</th>
-                  <th className="px-4 py-3">Model Version</th>
+                  <th className="px-4 py-3">Probability</th>
+                  <th className="px-4 py-3">Risk</th>
+                  <th className="px-4 py-3">Model</th>
                   <th className="px-4 py-3 text-right">Details</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {paginated.map((row) => (
+                {filtered.map((row) => (
                   <tr key={row.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-800">
-                      {row.machineId}
+                      #{row.machine_id}
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">{row.date}</td>
-                    <td className="px-4 py-3 text-xs font-medium text-slate-900">{row.result}</td>
+                    <td className="px-4 py-3 text-xs text-slate-600">
+                      {new Date(row.created_at).toLocaleString()}
+                    </td>
+                    <td className="px-4 py-3 text-xs font-medium text-slate-900">
+                      {row.predicted_result}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-slate-700">
+                      {row.failure_probability !== null ? `${(row.failure_probability * 100).toFixed(2)}%` : '—'}
+                    </td>
                     <td className="px-4 py-3">
-                      <StatusBadge status={row.riskCategory} />
+                      <StatusBadge status={row.risk_category} />
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">{row.modelVersion}</td>
+                    <td className="px-4 py-3 text-xs text-slate-500">
+                      {row.model_name} ({row.model_version})
+                    </td>
                     <td className="px-4 py-3 text-right">
                       <button
                         type="button"
@@ -150,12 +172,12 @@ export default function HistoryPage() {
 
           <div className="flex items-center justify-between text-xs text-slate-600">
             <span>
-              Page {currentPage} of {totalPages} ({filtered.length} records)
+              Page {page} of {totalPages} ({total} records)
             </span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                disabled={currentPage === 1}
+                disabled={page === 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium disabled:opacity-40 cursor-pointer"
               >
@@ -164,7 +186,7 @@ export default function HistoryPage() {
               </button>
               <button
                 type="button"
-                disabled={currentPage === totalPages}
+                disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium disabled:opacity-40 cursor-pointer"
               >
@@ -179,28 +201,20 @@ export default function HistoryPage() {
       <Modal
         isOpen={Boolean(selectedRecord)}
         onClose={() => setSelectedRecord(null)}
-        title={`Prediction Record ${selectedRecord?.id || ''}`}
+        title={`Prediction Record #${selectedRecord?.id || ''}`}
       >
         {selectedRecord && (
           <div className="space-y-3 text-xs text-slate-700">
             <div className="flex items-center justify-between">
               <span className="font-mono font-semibold text-slate-900">
-                {selectedRecord.machineId} · {selectedRecord.machineName}
+                Machine #{selectedRecord.machine_id}
               </span>
-              <StatusBadge status={selectedRecord.riskCategory} />
+              <StatusBadge status={selectedRecord.risk_category} />
             </div>
-            <p>
-              <strong>Date:</strong> {selectedRecord.date}
-            </p>
-            <p>
-              <strong>Result:</strong> {selectedRecord.result}
-            </p>
-            <p>
-              <strong>Model:</strong> {selectedRecord.modelVersion}
-            </p>
-            <p className="rounded-lg bg-slate-50 p-3 text-slate-600">
-              {selectedRecord.notes}
-            </p>
+            <p><strong>Date:</strong> {new Date(selectedRecord.created_at).toLocaleString()}</p>
+            <p><strong>Result:</strong> {selectedRecord.predicted_result}</p>
+            <p><strong>Probability:</strong> {selectedRecord.failure_probability ?? '—'}</p>
+            <p><strong>Model:</strong> {selectedRecord.model_name} ({selectedRecord.model_version})</p>
           </div>
         )}
       </Modal>

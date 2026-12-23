@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import HTTPException, status
@@ -61,7 +61,11 @@ def get_alert_or_404(db: Session, alert_id: int) -> Alert:
 def create_alert_record(db: Session, payload: AlertCreate) -> Alert:
     get_machine_or_404(db, payload.machine_id)
 
-    resolved_at = datetime.utcnow() if payload.status == AlertStatus.resolved else None
+    resolved_at = (
+        datetime.now(timezone.utc).replace(tzinfo=None)
+        if payload.status == AlertStatus.resolved
+        else None
+    )
     alert = Alert(
         machine_id=payload.machine_id,
         alert_type=payload.alert_type.strip(),
@@ -82,7 +86,7 @@ def update_alert_status(
     alert = get_alert_or_404(db, alert_id)
     alert.status = payload.status.value
     if payload.status == AlertStatus.resolved:
-        alert.resolved_at = datetime.utcnow()
+        alert.resolved_at = datetime.now(timezone.utc).replace(tzinfo=None)
     else:
         alert.resolved_at = None
     db.commit()

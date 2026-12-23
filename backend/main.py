@@ -9,6 +9,7 @@ from app.routes.dashboard_routes import router as dashboard_router
 from app.routes.health import router as health_router
 from app.routes.machine_routes import router as machine_router
 from app.routes.maintenance_routes import router as maintenance_router
+from app.routes.ml_routes import router as ml_router
 from app.routes.prediction_routes import router as prediction_router
 from app.routes.sensor_routes import router as sensor_router
 from app.routes.user_routes import router as user_router
@@ -45,6 +46,7 @@ app.include_router(anomaly_router)
 app.include_router(maintenance_router)
 app.include_router(alert_router)
 app.include_router(dashboard_router)
+app.include_router(ml_router)
 
 
 @app.get("/", tags=["Root"])

@@ -9,6 +9,7 @@ export default function MachineTable({
   onSort,
   onEdit,
   onDelete,
+  canDelete = true,
   compact = false,
   showActions = true,
 }) {
@@ -43,13 +44,12 @@ export default function MachineTable({
       <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
         <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
           <tr>
-            <th className={cellPad}>{renderSortHeader('id', 'Machine ID')}</th>
-            <th className={cellPad}>{renderSortHeader('name', 'Machine Name')}</th>
+            <th className={cellPad}>{renderSortHeader('machine_code', 'Machine Code')}</th>
+            <th className={cellPad}>{renderSortHeader('machine_name', 'Machine Name')}</th>
             <th className={cellPad}>Category</th>
             <th className={cellPad}>Location</th>
-            <th className={cellPad}>{renderSortHeader('installDate', 'Installed')}</th>
+            <th className={cellPad}>{renderSortHeader('installation_date', 'Installed')}</th>
             <th className={cellPad}>Status</th>
-            <th className={cellPad}>{renderSortHeader('healthScore', 'Health')}</th>
             {showActions && <th className={`${cellPad} text-right`}>Actions</th>}
           </tr>
         </thead>
@@ -57,40 +57,23 @@ export default function MachineTable({
           {machines.map((machine) => (
             <tr key={machine.id} className="transition hover:bg-slate-50/80">
               <td className={`${cellPad} font-mono text-xs font-semibold text-slate-700`}>
-                {machine.id}
+                {machine.machine_code}
               </td>
               <td className={`${cellPad} font-medium text-slate-900`}>
                 <Link
                   to={`/machines/${machine.id}`}
                   className="hover:text-blue-600 hover:underline"
                 >
-                  {machine.name}
+                  {machine.machine_name}
                 </Link>
               </td>
-              <td className={`${cellPad} text-slate-600`}>{machine.category}</td>
+              <td className={`${cellPad} text-slate-600`}>{machine.machine_type}</td>
               <td className={`${cellPad} text-slate-600`}>{machine.location}</td>
-              <td className={`${cellPad} text-slate-500 text-xs`}>{machine.installDate}</td>
-              <td className={cellPad}>
-                <StatusBadge status={machine.status} />
+              <td className={`${cellPad} text-slate-500 text-xs`}>
+                {machine.installation_date}
               </td>
               <td className={cellPad}>
-                <div className="flex items-center gap-2">
-                  <div className="h-2 w-16 overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className={`h-full rounded-full ${
-                        machine.healthScore >= 80
-                          ? 'bg-emerald-500'
-                          : machine.healthScore >= 60
-                          ? 'bg-amber-500'
-                          : 'bg-rose-500'
-                      }`}
-                      style={{ width: `${machine.healthScore}%` }}
-                    />
-                  </div>
-                  <span className="text-xs font-semibold text-slate-700">
-                    {machine.healthScore}%
-                  </span>
-                </div>
+                <StatusBadge status={machine.operational_status} />
               </td>
               {showActions && (
                 <td className={`${cellPad} text-right`}>
@@ -112,11 +95,11 @@ export default function MachineTable({
                         <Pencil className="h-4 w-4" />
                       </button>
                     )}
-                    {onDelete && (
+                    {onDelete && canDelete && (
                       <button
                         type="button"
                         onClick={() => onDelete(machine)}
-                        title="Delete Machine"
+                        title="Delete Machine (Admin)"
                         className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" />

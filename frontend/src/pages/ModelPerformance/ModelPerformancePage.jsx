@@ -1,94 +1,83 @@
-import { BarChart3, Info } from 'lucide-react'
+import { Info } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import PageHeader from '../../components/common/PageHeader'
+import { ErrorState, LoadingState } from '../../components/common/States'
 import StatusBadge from '../../components/common/StatusBadge'
+import { getModelPerformanceApi } from '../../services/api'
 
-const CLASSIFICATION_MODELS = [
-  { name: 'Logistic Regression', dataset: 'AI4I 2020' },
-  { name: 'Random Forest', dataset: 'AI4I 2020' },
-  { name: 'XGBoost', dataset: 'AI4I 2020' },
-]
-
-const ANOMALY_MODELS = [{ name: 'Isolation Forest', dataset: 'AI4I / Sensor Streams' }]
-
-const RUL_MODELS = [
-  { name: 'Random Forest Regressor', dataset: 'NASA C-MAPSS' },
-  { name: 'XGBoost Regressor', dataset: 'NASA C-MAPSS' },
-  { name: 'LSTM', dataset: 'NASA C-MAPSS' },
-]
-
-function MetricPlaceholder({ label }) {
+function MetricBox({ label, value }) {
   return (
-    <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/70 p-3 text-center">
+    <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-center">
       <p className="text-[11px] font-medium text-slate-500">{label}</p>
-      <p className="mt-1 text-sm font-semibold text-slate-400">Pending</p>
-    </div>
-  )
-}
-
-function VisualPlaceholder({ title }) {
-  return (
-    <div className="flex h-44 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center">
-      <BarChart3 className="h-6 w-6 text-slate-400" />
-      <p className="mt-2 text-xs font-semibold text-slate-700">{title}</p>
-      <p className="mt-1 text-[11px] text-slate-500">
-        Awaiting Phase 3 model evaluation artifacts
+      <p className="mt-1 text-sm font-bold text-slate-900">
+        {typeof value === 'number' ? value.toFixed(4) : value || 'Pending'}
       </p>
     </div>
   )
 }
 
 export default function ModelPerformancePage() {
+  const [perf, setPerf] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    getModelPerformanceApi()
+      .then(setPerf)
+      .catch((err) => setError(err.response?.data?.detail || 'Failed to load model metrics.'))
+      .finally(() => setLoading(false))
+  }, [])
+
+  if (loading) return <LoadingState message="Loading real ML evaluation metrics..." />
+  if (error) return <ErrorState title="Metrics Load Error" message={error} />
+
+  const fcModels = perf?.failure_classification?.models || {}
+  const bestName = perf?.failure_classification?.best_model?.best_model_name
+  const anomPosthoc = perf?.anomaly_detection?.metrics?.posthoc_comparison_against_machine_failure
+  const rulMetrics = perf?.rul_estimation?.metrics
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Model Performance"
-        subtitle="Reserved evaluation workspace for failure classification, anomaly detection, and RUL estimation models."
-        badge="Awaiting Phase 3 ML"
+        subtitle="Actual evaluation metrics from trained Phase 6 and Phase 7 models."
+        badge="Live Evaluation Artifacts"
       />
-
-      <div className="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-        <Info className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
-        <p className="font-medium">
-          Model training and evaluation results will appear here after completion of the ML development phases.
-        </p>
-      </div>
 
       {/* Failure Classification (AI4I) */}
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
             <h3 className="text-base font-semibold text-slate-900">
-              Failure Classification Models (AI4I 2020 Dataset)
+              Failure Classification Models (AI4I 2020 Test Set — 2,000 Rows)
             </h3>
             <p className="text-xs text-slate-500">
-              Binary / multi-mode failure classification benchmark
+              Selected Best Model: <strong>{bestName || '—'}</strong>
             </p>
           </div>
-          <StatusBadge status="Pending Training" variant="info" />
+          <StatusBadge status="Trained & Evaluated" variant="healthy" />
         </div>
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          {CLASSIFICATION_MODELS.map((m) => (
-            <div key={m.name} className="rounded-xl border border-slate-200 p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <h4 className="text-sm font-semibold text-slate-900">{m.name}</h4>
-                <span className="text-[11px] text-slate-500">{m.dataset}</span>
+          {['Logistic Regression', 'Random Forest', 'XGBoost'].map((name) => {
+            const m = fcModels[name]
+            return (
+              <div key={name} className="rounded-xl border border-slate-200 p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-semibold text-slate-900">{name}</h4>
+                  {name === bestName && <StatusBadge status="Best Model" variant="healthy" />}
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <MetricBox label="Accuracy" value={m?.accuracy} />
+                  <MetricBox label="Precision" value={m?.precision} />
+                  <MetricBox label="Recall" value={m?.recall} />
+                  <MetricBox label="F1-score" value={m?.f1_score} />
+                  <MetricBox label="ROC-AUC" value={m?.roc_auc} />
+                  <MetricBox label="PR-AUC" value={m?.pr_auc} />
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                <MetricPlaceholder label="Precision" />
-                <MetricPlaceholder label="Recall" />
-                <MetricPlaceholder label="F1-score" />
-                <MetricPlaceholder label="ROC-AUC" />
-                <MetricPlaceholder label="PR-AUC" />
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <VisualPlaceholder title="Confusion Matrix" />
-          <VisualPlaceholder title="ROC Curve" />
-          <VisualPlaceholder title="Precision-Recall Curve" />
+            )
+          })}
         </div>
       </section>
 
@@ -97,59 +86,49 @@ export default function ModelPerformancePage() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
             <h3 className="text-base font-semibold text-slate-900">
-              Anomaly Detection
+              Anomaly Detection — Isolation Forest (Post-Hoc Proxy Evaluation)
             </h3>
             <p className="text-xs text-slate-500">
-              Unsupervised outlier &amp; drift detection
+              Contamination: {perf?.anomaly_detection?.metrics?.selected_contamination} · Detected {perf?.anomaly_detection?.metrics?.anomalous_count}/{perf?.anomaly_detection?.metrics?.test_rows} ({perf?.anomaly_detection?.metrics?.anomaly_percentage}%)
             </p>
           </div>
-          <StatusBadge status="Pending Training" variant="info" />
+          <StatusBadge status="Trained & Evaluated" variant="healthy" />
         </div>
 
-        {ANOMALY_MODELS.map((m) => (
-          <div key={m.name} className="rounded-xl border border-slate-200 p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="text-sm font-semibold text-slate-900">{m.name}</h4>
-              <span className="text-[11px] text-slate-500">{m.dataset}</span>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <MetricPlaceholder label="Precision" />
-              <MetricPlaceholder label="Recall" />
-              <MetricPlaceholder label="F1-score" />
-              <MetricPlaceholder label="PR-AUC" />
-            </div>
-          </div>
-        ))}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <MetricBox label="Precision (Post-hoc)" value={anomPosthoc?.precision} />
+          <MetricBox label="Recall (Post-hoc)" value={anomPosthoc?.recall} />
+          <MetricBox label="F1-score (Post-hoc)" value={anomPosthoc?.f1_score} />
+          <MetricBox label="ROC-AUC" value={anomPosthoc?.roc_auc} />
+          <MetricBox label="PR-AUC" value={anomPosthoc?.pr_auc} />
+        </div>
       </section>
 
-      {/* RUL Estimation (NASA C-MAPSS) */}
+      {/* RUL Estimation */}
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
             <h3 className="text-base font-semibold text-slate-900">
-              Remaining Useful Life (RUL) Estimation (NASA C-MAPSS Dataset)
+              Remaining Useful Life (RUL) Estimation (NASA C-MAPSS)
             </h3>
             <p className="text-xs text-slate-500">
-              Separate regression and sequence modeling task — independent from AI4I failure classification
+              Separate regression and sequence modeling task
             </p>
           </div>
-          <StatusBadge status="Pending Training" variant="info" />
+          <StatusBadge
+            status={rulMetrics ? 'Trained' : 'Awaiting NASA C-MAPSS Data'}
+            variant={rulMetrics ? 'healthy' : 'warning'}
+          />
         </div>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          {RUL_MODELS.map((m) => (
-            <div key={m.name} className="rounded-xl border border-slate-200 p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <h4 className="text-sm font-semibold text-slate-900">{m.name}</h4>
-                <span className="text-[11px] text-slate-500">{m.dataset}</span>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <MetricPlaceholder label="MAE" />
-                <MetricPlaceholder label="RMSE" />
-              </div>
-            </div>
-          ))}
-        </div>
+        {!rulMetrics && (
+          <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <span>
+              Place <code>train_FD001.txt</code>, <code>test_FD001.txt</code>, and <code>RUL_FD001.txt</code> in <code>ml/datasets/raw/nasa_cmapss/</code> and run <code>python -m ml.src.train_rul_models</code> to populate Random Forest Regressor &amp; LSTM metrics.
+            </span>
+          </div>
+        )}
       </section>
     </div>
   )

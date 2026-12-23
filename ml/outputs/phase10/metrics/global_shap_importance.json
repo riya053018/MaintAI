@@ -1,0 +1,38 @@
+{
+  "model_name": "XGBoost",
+  "test_samples_evaluated": 2000,
+  "global_feature_importance": [
+    {
+      "feature": "num__Torque [Nm]",
+      "mean_abs_shap": 2.084336
+    },
+    {
+      "feature": "num__Tool wear [min]",
+      "mean_abs_shap": 1.906274
+    },
+    {
+      "feature": "num__Rotational speed [rpm]",
+      "mean_abs_shap": 1.27765
+    },
+    {
+      "feature": "num__Air temperature [K]",
+      "mean_abs_shap": 0.903212
+    },
+    {
+      "feature": "num__Process temperature [K]",
+      "mean_abs_shap": 0.509812
+    },
+    {
+      "feature": "cat__Type_L",
+      "mean_abs_shap": 0.069778
+    },
+    {
+      "feature": "cat__Type_M",
+      "mean_abs_shap": 0.068984
+    },
+    {
+      "feature": "cat__Type_H",
+      "mean_abs_shap": 0.022772
+    }
+  ]
+}
